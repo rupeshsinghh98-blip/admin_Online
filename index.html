@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopLah Global — Super Admin &amp; Operations Panel</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f5f7;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+    .brand-gradient {
+      background: linear-gradient(135deg, #ee4d2d 0%, #ff6b3d 100%);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .animate-pop-in { animation: popIn 0.16s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- LOGIN GATE OVERLAY (Can be dismissed or re-opened via Switch Account) -->
+  <div id="login-screen" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl p-6 sm:p-8 space-y-5 animate-pop-in my-auto">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl brand-gradient text-white flex items-center justify-center shadow">
+          <i data-lucide="shield" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold text-slate-900">ShopLah Global Admin</h1>
+          <p class="text-xs text-slate-500">Multi-National Operations &amp; Control Panel</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div class="space-y-1.5">
+          <label for="login-country" class="block text-xs font-bold uppercase text-slate-500">Select Country / Region (Sets Currency)</label>
+          <select id="login-country" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-[#ee4d2d]">
+            <!-- Populated by JS -->
+          </select>
+          <p id="login-currency-preview" class="text-xs text-emerald-700 font-semibold">Active Currency: Euro (€ EUR)</p>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="login-role" class="block text-xs font-bold uppercase text-slate-500">Sign In As Role</label>
+          <select id="login-role" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-[#ee4d2d]">
+            <option value="super_admin">Super Admin (Full System + Chat Edit/Delete)</option>
+            <option value="admin">Admin (Manage Shopkeepers, Users &amp; Logs)</option>
+            <option value="shopkeeper">Shopkeeper (Store Orders &amp; Support Chat)</option>
+            <option value="user">User / Customer (Buy/Sell &amp; Support Chat)</option>
+          </select>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="login-name" class="block text-xs font-bold uppercase text-slate-500">Operator Name</label>
+          <input id="login-name" type="text" required value="Alex Mercer (Super Admin)" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#ee4d2d]" />
+        </div>
+
+        <button type="submit" class="w-full brand-gradient hover:brightness-105 text-white font-bold py-3 rounded-xl text-sm shadow transition">
+          Enter Control Panel
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div class="flex flex-1 min-h-screen">
+    <!-- Sidebar (Desktop) -->
+    <aside class="hidden lg:flex lg:w-64 flex-col bg-slate-900 text-slate-200 shrink-0">
+      <div class="p-5 flex items-center gap-3 border-b border-slate-800">
+        <div class="w-9 h-9 rounded-xl brand-gradient text-white flex items-center justify-center shrink-0">
+          <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div id="sidebar-brand" class="font-extrabold text-white text-base truncate">ShopLah Global</div>
+          <div class="text-[11px] text-slate-400">Admin &amp; Multi-Role Hub</div>
+        </div>
+      </div>
+
+      <nav id="sidebar-nav" class="flex-1 p-3 space-y-1 text-sm">
+        <button type="button" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" data-tab="accounts" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>Accounts &amp; Roles</span>
+        </button>
+        <button type="button" data-tab="orders" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition">
+          <span class="flex items-center gap-3">
+            <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+            <span>Orders &amp; Alerts</span>
+          </span>
+          <span id="nav-order-badge" class="bg-[#ee4d2d] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
+        </button>
+        <button type="button" data-tab="chat" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition">
+          <span class="flex items-center gap-3">
+            <i data-lucide="message-square" class="w-4 h-4"></i>
+            <span>Support Chat</span>
+          </span>
+          <span id="nav-chat-badge" class="bg-emerald-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
+        </button>
+        <button type="button" data-tab="activity" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition">
+          <i data-lucide="activity" class="w-4 h-4"></i>
+          <span>Activity Audit Log</span>
+        </button>
+        <button type="button" data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span>Settings &amp; Currency</span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-slate-800 space-y-2.5">
+        <div class="bg-slate-800/80 rounded-xl p-3 text-xs space-y-1">
+          <div class="text-slate-400">Signed in as</div>
+          <div id="sidebar-user-name" class="font-bold text-white truncate">Alex Mercer</div>
+          <span id="sidebar-role-badge" class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#ee4d2d] text-white">Super Admin</span>
+        </div>
+        <button type="button" id="btn-switch-login" class="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          Switch Country / Role
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Header -->
+      <header class="bg-white border-b border-slate-200 sticky top-0 z-30 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button type="button" id="btn-mobile-menu" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700" aria-label="Menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div>
+            <h2 id="page-title" class="text-base sm:text-lg font-extrabold text-slate-900">Dashboard</h2>
+            <p id="page-subtitle" class="text-xs text-slate-500 hidden sm:block">Overview of multinational operations, accounts, and live activity</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Country / Currency Quick Selector -->
+          <div class="flex items-center gap-1.5 bg-slate-100 rounded-lg px-2.5 py-1.5">
+            <i data-lucide="globe" class="w-3.5 h-3.5 text-slate-500"></i>
+            <select id="header-currency-select" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+
+          <!-- Simulate User Purchase Button -->
+          <button type="button" id="btn-simulate-buy" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Simulate User Buy</span>
+            <span class="sm:hidden">Buy</span>
+          </button>
+
+          <!-- Create Account Button -->
+          <button type="button" id="btn-open-create-account" class="brand-gradient hover:brightness-105 text-white text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Create Account</span>
+            <span class="sm:hidden">New</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mobile Tab Strip -->
+      <div class="lg:hidden bg-white border-b border-slate-200 px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button type="button" data-tab="dashboard" class="mob-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">Dashboard</button>
+        <button type="button" data-tab="accounts" class="mob-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">Accounts</button>
+        <button type="button" data-tab="orders" class="mob-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">Orders</button>
+        <button type="button" data-tab="chat" class="mob-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">Support Chat</button>
+        <button type="button" data-tab="activity" class="mob-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">Activity Log</button>
+        <button type="button" data-tab="settings" class="mob-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">Settings</button>
+      </div>
+
+      <!-- TAB CONTENT AREA -->
+      <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- 1. DASHBOARD TAB -->
+        <section id="tab-dashboard" class="tab-panel space-y-5">
+          <!-- KPI Row -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between text-xs text-slate-500">
+                <span>Gross Merchandise Volume</span>
+                <i data-lucide="coins" class="w-4 h-4 text-[#ee4d2d]"></i>
+              </div>
+              <div id="kpi-gmv" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">€0.00</div>
+              <div class="text-[11px] text-emerald-600 font-semibold mt-1">Default Euro + Multi-Currency</div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between text-xs text-slate-500">
+                <span>Total Accounts</span>
+                <i data-lucide="users" class="w-4 h-4 text-indigo-600"></i>
+              </div>
+              <div id="kpi-accounts" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">0</div>
+              <div id="kpi-accounts-sub" class="text-[11px] text-slate-500 mt-1">Admins, Shopkeepers &amp; Users</div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between text-xs text-slate-500">
+                <span>Orders &amp; Shopkeeper Alerts</span>
+                <i data-lucide="bell-ring" class="w-4 h-4 text-emerald-600"></i>
+              </div>
+              <div id="kpi-orders" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">0</div>
+              <div class="text-[11px] text-emerald-600 font-semibold mt-1">Instant shopkeeper notifications</div>
+            </div>
+            <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between text-xs text-slate-500">
+                <span>Support Messages</span>
+                <i data-lucide="message-circle" class="w-4 h-4 text-amber-500"></i>
+              </div>
+              <div id="kpi-messages" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">0</div>
+              <div class="text-[11px] text-slate-500 mt-1">Video, Voice &amp; Picture enabled</div>
+            </div>
+          </div>
+
+          <!-- Two-Column Overview -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Recent Activity -->
+            <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
+                  <i data-lucide="activity" class="w-4 h-4 text-[#ee4d2d]"></i>
+                  Live Activity Monitor (Admin &amp; Super Admin)
+                </h3>
+                <button type="button" data-tab="activity" class="jump-tab text-xs font-semibold text-[#ee4d2d] hover:underline">View All</button>
+              </div>
+              <div id="dash-activity-list" class="space-y-2 max-h-72 overflow-y-auto">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <!-- Role Permissions & Deployment Link Card -->
+            <div class="lg:col-span-5 space-y-4">
+              <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
+                <h3 class="font-bold text-sm text-slate-900 flex items-center gap-2">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+                  Active Role Permissions
+                </h3>
+                <div id="dash-role-summary" class="text-xs text-slate-600 space-y-1.5">
+                  <!-- Populated by JS -->
+                </div>
+              </div>
+
+              <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-xl p-4 sm:p-5 space-y-2 shadow-sm">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-orange-400">Separate Customer Link</span>
+                  <i data-lucide="external-link" class="w-4 h-4 text-slate-300"></i>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  Admin Panel is standalone for GitHub deployment. Configure your Customer Storefront URL in Settings once deployed.
+                </p>
+                <div id="dash-customer-url" class="text-xs font-mono bg-black/30 px-3 py-2 rounded-lg text-emerald-300 truncate">
+                  Not linked yet — set in Settings
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. ACCOUNTS & ROLES TAB -->
+        <section id="tab-accounts" class="tab-panel hidden space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 flex-wrap" id="account-filter-pills">
+              <button type="button" data-acc-filter="all" class="acc-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold">All</button>
+              <button type="button" data-acc-filter="super_admin" class="acc-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold">Super Admin</button>
+              <button type="button" data-acc-filter="admin" class="acc-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold">Admins</button>
+              <button type="button" data-acc-filter="shopkeeper" class="acc-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold">Shopkeepers</button>
+              <button type="button" data-acc-filter="user" class="acc-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold">Users (Buy/Sell)</button>
+            </div>
+            <input id="account-search" type="text" placeholder="Search name, email, store..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-full sm:w-60 focus:outline-none focus:border-[#ee4d2d]" />
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                <tr>
+                  <th class="px-4 py-3">Account</th>
+                  <th class="px-4 py-3">Role / Purpose</th>
+                  <th class="px-4 py-3">Country &amp; Currency</th>
+                  <th class="px-4 py-3">Customization / Balance</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="accounts-table-body" class="divide-y divide-slate-100">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 3. ORDERS & SHOPKEEPER ALERTS TAB -->
+        <section id="tab-orders" class="tab-panel hidden space-y-4">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="bell-ring" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-emerald-950">Instant Shopkeeper Order Notifications</h3>
+                <p class="text-xs text-emerald-800">Whenever a user buys an item, the assigned Shopkeeper is notified immediately and Admin/Super Admin see the full transaction.</p>
+              </div>
+            </div>
+            <button type="button" id="btn-orders-simulate" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition">
+              + Test Customer Purchase
+            </button>
+          </div>
+
+          <div id="orders-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <!-- 4. SUPPORT CHAT TAB -->
+        <section id="tab-chat" class="tab-panel hidden space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col h-[640px]">
+            <!-- Chat Header -->
+            <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="headphones" class="w-4 h-4 text-[#ee4d2d]"></i>
+                  Global Support Chat (Visible to Everyone)
+                </h3>
+                <p id="chat-permission-note" class="text-[11px] text-slate-500">
+                  Everyone can view &amp; send Picture, Video, and Voice. Only Super Admin can edit or delete messages.
+                </p>
+              </div>
+              <span id="chat-role-pill" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-800">Role</span>
+            </div>
+
+            <!-- Messages Stream -->
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/50">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- Pending Media Preview -->
+            <div id="chat-pending-media" class="hidden px-4 py-2 bg-orange-50 border-t border-orange-200 flex items-center justify-between text-xs">
+              <span id="chat-pending-label" class="font-semibold text-[#ee4d2d] truncate"></span>
+              <button type="button" id="btn-clear-media" class="text-slate-500 hover:text-red-600 font-bold">Remove</button>
+            </div>
+
+            <!-- Chat Composer -->
+            <form id="chat-form" class="p-3 border-t border-slate-200 bg-white space-y-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <label class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">
+                  <i data-lucide="image" class="w-3.5 h-3.5 text-indigo-600"></i>
+                  Picture
+                  <input id="upload-image" type="file" accept="image/*" class="hidden" />
+                </label>
+                <label class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">
+                  <i data-lucide="video" class="w-3.5 h-3.5 text-rose-600"></i>
+                  Video
+                  <input id="upload-video" type="file" accept="video/*" class="hidden" />
+                </label>
+                <label class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">
+                  <i data-lucide="music" class="w-3.5 h-3.5 text-emerald-600"></i>
+                  Voice File
+                  <input id="upload-audio" type="file" accept="audio/*" class="hidden" />
+                </label>
+                <button type="button" id="btn-record-voice" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition">
+                  <i data-lucide="mic" class="w-3.5 h-3.5 text-[#ee4d2d]"></i>
+                  <span id="record-voice-label">Record Voice</span>
+                </button>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="chat-input" type="text" placeholder="Type a support message..." class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-[#ee4d2d]" />
+                <button type="submit" class="brand-gradient hover:brightness-105 text-white font-bold px-4 py-2 rounded-xl text-sm flex items-center gap-1.5 transition shrink-0">
+                  <i data-lucide="send" class="w-4 h-4"></i>
+                  Send
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- 5. ACTIVITY AUDIT LOG TAB -->
+        <section id="tab-activity" class="tab-panel hidden space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Complete User &amp; Shopkeeper Activity Log</h3>
+              <p class="text-xs text-slate-500">Admin and Super Admin can inspect every account creation, customization, purchase, and chat action.</p>
+            </div>
+            <button type="button" id="btn-export-logs" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              Export JSON
+            </button>
+          </div>
+          <div id="full-activity-list" class="bg-white rounded-xl border border-slate-200 shadow-sm divide-y divide-slate-100">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <!-- 6. SETTINGS & CURRENCY TAB -->
+        <section id="tab-settings" class="tab-panel hidden space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Platform Settings -->
+            <form id="platform-settings-form" class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-2.5">
+                <i data-lucide="sliders" class="w-4 h-4 text-[#ee4d2d]"></i>
+                Platform &amp; Storefront Settings
+              </h3>
+              <div class="space-y-3 text-xs">
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Marketplace Brand Name</label>
+                  <input id="set-brand-name" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Deployed Customer Storefront URL (GitHub / Vercel / Netlify)</label>
+                  <input id="set-customer-url" type="url" placeholder="https://your-username.github.io/shop/store.html" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Default Commission (%)</label>
+                    <input id="set-commission" type="number" min="0" max="50" step="0.5" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Default VAT / Tax (%)</label>
+                    <input id="set-tax" type="number" min="0" max="30" step="0.5" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+                  </div>
+                </div>
+                <div class="flex items-center justify-between pt-1">
+                  <span class="font-semibold text-slate-700">Allow Support Media Uploads (Picture, Video, Voice)</span>
+                  <input id="set-media-enabled" type="checkbox" class="w-4 h-4 accent-[#ee4d2d]" />
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold text-slate-700">Auto-Switch Currency by Country at Login</span>
+                  <input id="set-auto-currency" type="checkbox" class="w-4 h-4 accent-[#ee4d2d]" />
+                </div>
+              </div>
+              <button type="submit" class="brand-gradient hover:brightness-105 text-white font-bold px-4 py-2 rounded-lg text-xs shadow transition">
+                Save Platform Settings
+              </button>
+            </form>
+
+            <!-- Multinational Currency Manager -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-2.5">
+                <i data-lucide="coins" class="w-4 h-4 text-emerald-600"></i>
+                Multinational Currency &amp; Country Manager (Base: Euro €)
+              </h3>
+              <div id="currency-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                <!-- Populated by JS -->
+              </div>
+              <form id="add-currency-form" class="pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <input id="new-cur-country" type="text" required placeholder="Country (e.g. Thailand)" class="border border-slate-300 rounded-lg px-2.5 py-1.5" />
+                <input id="new-cur-code" type="text" required maxlength="5" placeholder="Code (THB)" class="border border-slate-300 rounded-lg px-2.5 py-1.5 uppercase" />
+                <input id="new-cur-symbol" type="text" required maxlength="4" placeholder="Symbol (฿)" class="border border-slate-300 rounded-lg px-2.5 py-1.5" />
+                <input id="new-cur-rate" type="number" step="0.01" min="0.01" required placeholder="Rate / 1€" class="border border-slate-300 rounded-lg px-2.5 py-1.5" />
+                <button type="submit" class="col-span-2 sm:col-span-4 bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 rounded-lg transition">
+                  + Add Custom Country &amp; Currency
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- CREATE ACCOUNT MODAL -->
+  <div id="create-account-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-pop-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-base text-slate-900">Create New Account</h3>
+        <button type="button" id="close-create-account" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="create-account-form" class="space-y-3.5 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Account Role</label>
+          <select id="ca-role" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+            <option value="user">User (Customer / Seller)</option>
+            <option value="shopkeeper">Shopkeeper (Merchant Store)</option>
+            <option value="admin">Admin (Operations Manager — Super Admin Only)</option>
+          </select>
+        </div>
+
+        <!-- User Purpose (Only shown for User) -->
+        <div id="ca-purpose-wrap" class="bg-orange-50 border border-orange-200 rounded-xl p-3 space-y-1.5">
+          <label class="block font-bold text-[#ee4d2d]">What will this User do? (Required)</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="flex items-center gap-1.5 bg-white border border-orange-200 rounded-lg p-2 cursor-pointer">
+              <input type="radio" name="ca-purpose" value="Buying" checked class="accent-[#ee4d2d]" />
+              <span class="font-semibold">Buying</span>
+            </label>
+            <label class="flex items-center gap-1.5 bg-white border border-orange-200 rounded-lg p-2 cursor-pointer">
+              <input type="radio" name="ca-purpose" value="Selling" class="accent-[#ee4d2d]" />
+              <span class="font-semibold">Selling</span>
+            </label>
+            <label class="flex items-center gap-1.5 bg-white border border-orange-200 rounded-lg p-2 cursor-pointer">
+              <input type="radio" name="ca-purpose" value="Both" class="accent-[#ee4d2d]" />
+              <span class="font-semibold">Both</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Shopkeeper Store Name -->
+        <div id="ca-store-wrap" class="hidden">
+          <label class="block font-bold text-slate-700 mb-1">Shopkeeper Store Name</label>
+          <input id="ca-store-name" type="text" placeholder="e.g. EuroTech Official Store" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Full Name</label>
+            <input id="ca-name" type="text" required placeholder="e.g. Lukas Weber" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Email</label>
+            <input id="ca-email" type="email" required placeholder="lukas@example.com" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Country / Currency</label>
+          <select id="ca-country" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+        </div>
+
+        <button type="submit" class="w-full brand-gradient hover:brightness-105 text-white font-bold py-2.5 rounded-xl text-sm shadow transition">
+          Create Account &amp; Log Activity
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- CUSTOMIZE ACCOUNT MODAL -->
+  <div id="customize-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-pop-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="cust-modal-title" class="font-bold text-base text-slate-900">Customize Account</h3>
+        <button type="button" id="close-customize-modal" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="customize-form" class="space-y-3 text-xs">
+        <input type="hidden" id="cust-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Name</label>
+            <input id="cust-name" type="text" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Status</label>
+            <select id="cust-status" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+              <option value="Active">Active</option>
+              <option value="Verified">Verified</option>
+              <option value="Suspended">Suspended</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Country / Currency</label>
+          <select id="cust-country" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div id="cust-shopkeeper-fields" class="hidden space-y-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Store Name</label>
+            <input id="cust-store" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Commission (%)</label>
+              <input id="cust-commission" type="number" step="0.5" min="0" max="50" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Product Limit</label>
+              <input id="cust-prod-limit" type="number" min="1" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+            </div>
+          </div>
+          <label class="flex items-center gap-2 font-semibold text-slate-700">
+            <input id="cust-mall-badge" type="checkbox" class="accent-[#ee4d2d] w-4 h-4" />
+            Official Mall Verified Badge
+          </label>
+        </div>
+        <div id="cust-user-fields" class="hidden space-y-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">User Purpose</label>
+              <select id="cust-purpose" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+                <option value="Buying">Buying</option>
+                <option value="Selling">Selling</option>
+                <option value="Both">Both</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Wallet Balance (EUR Base)</label>
+              <input id="cust-wallet" type="number" step="0.01" min="0" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="w-full brand-gradient hover:brightness-105 text-white font-bold py-2.5 rounded-xl text-sm shadow transition">
+          Save Customizations
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT CHAT MESSAGE MODAL (SUPER ADMIN ONLY) -->
+  <div id="edit-chat-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3 animate-pop-in">
+      <h3 class="font-bold text-sm text-slate-900">Edit Support Message (Super Admin)</h3>
+      <form id="edit-chat-form" class="space-y-3">
+        <input type="hidden" id="edit-msg-id" />
+        <textarea id="edit-msg-text" rows="3" required class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:outline-none focus:border-[#ee4d2d]"></textarea>
+        <div class="flex justify-end gap-2">
+          <button type="button" id="cancel-edit-msg" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">Cancel</button>
+          <button type="submit" class="brand-gradient text-white px-4 py-1.5 rounded-lg text-xs font-bold">Save Edit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOASTS -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[60] space-y-2 pointer-events-none"></div>
+
+  <script>
+    // --- Default Multinational Currencies (Base = EUR) ---
+    const DEFAULT_CURRENCIES = [
+      { country: "Eurozone (Germany / France / Spain)", code: "EUR", symbol: "€", rate: 1.00 },
+      { country: "United States", code: "USD", symbol: "$", rate: 1.08 },
+      { country: "United Kingdom", code: "GBP", symbol: "£", rate: 0.85 },
+      { country: "Malaysia", code: "MYR", symbol: "RM", rate: 4.75 },
+      { country: "Singapore", code: "SGD", symbol: "S$", rate: 1.45 },
+      { country: "Japan", code: "JPY", symbol: "¥", rate: 162.0 },
+      { country: "Australia", code: "AUD", symbol: "A$", rate: 1.65 },
+      { country: "India", code: "INR", symbol: "₹", rate: 90.5 },
+      { country: "United Arab Emirates", code: "AED", symbol: "د.إ", rate: 3.97 }
+    ];
+
+    // --- State ---
+    let state = {
+      session: {
+        role: "super_admin",
+        name: "Alex Mercer",
+        country: "Eurozone (Germany / France / Spain)"
+      },
+      activeCurrencyCode: "EUR",
+      activeTab: "dashboard",
+      accountFilter: "all",
+      accountSearch: "",
+      currencies: JSON.parse(JSON.stringify(DEFAULT_CURRENCIES)),
+      settings: {
+        brandName: "ShopLah Global",
+        customerUrl: "",
+        defaultCommission: 5.0,
+        defaultTax: 19.0,
+        mediaUploadsEnabled: true,
+        autoCurrencyOnLogin: true
+      },
+      accounts: [
+        {
+          id: "acc_1",
+          name: "Alex Mercer",
+          email: "superadmin@shoplah.eu",
+          role: "super_admin",
+          purpose: "Full System",
+          country: "Eurozone (Germany / France / Spain)",
+          status: "Verified",
+          walletEur: 0
+        },
+        {
+          id: "acc_2",
+          name: "Clara Lindqvist",
+          email: "clara.admin@shoplah.eu",
+          role: "admin",
+          purpose: "Operations",
+          country: "Eurozone (Germany / France / Spain)",
+          status: "Active",
+          walletEur: 0
+        },
+        {
+          id: "acc_3",
+          name: "EuroTech Official",
+          email: "store@eurotech.de",
+          role: "shopkeeper",
+          purpose: "Merchant",
+          storeName: "EuroTech Official Store",
+          commission: 5.0,
+          productLimit: 500,
+          mallBadge: true,
+          country: "Eurozone (Germany / France / Spain)",
+          status: "Verified",
+          walletEur: 2480.50
+        },
+        {
+          id: "acc_4",
+          name: "Aiman Hakim",
+          email: "aiman@example.my",
+          role: "user",
+          purpose: "Buying",
+          country: "Malaysia",
+          status: "Active",
+          walletEur: 145.00
+        },
+        {
+          id: "acc_5",
+          name: "Sofia Rossi",
+          email: "sofia.rossi@example.it",
+          role: "user",
+          purpose: "Both",
+          country: "Eurozone (Germany / France / Spain)",
+          status: "Active",
+          walletEur: 320.00
+        }
+      ],
+      orders: [
+        {
+          id: "ORD-88412",
+          buyerName: "Aiman Hakim",
+          shopkeeperName: "EuroTech Official Store",
+          item: "SoundWave Pro ANC Headphones",
+          amountEur: 79.00,
+          status: "Shopkeeper Notified",
+          time: "10 mins ago"
+        },
+        {
+          id: "ORD-88411",
+          buyerName: "Sofia Rossi",
+          shopkeeperName: "EuroTech Official Store",
+          item: "KeyCraft 75% Mechanical Keyboard",
+          amountEur: 95.50,
+          status: "Shopkeeper Notified",
+          time: "1 hour ago"
+        }
+      ],
+      chatMessages: [
+        {
+          id: "msg_1",
+          sender: "Aiman Hakim",
+          role: "user",
+          text: "Hi support, I just placed order ORD-88412 in Euro. Can the shopkeeper confirm dispatch?",
+          time: "18:42",
+          edited: false,
+          media: null
+        },
+        {
+          id: "msg_2",
+          sender: "EuroTech Official",
+          role: "shopkeeper",
+          text: "Received your order notification! Packing your headphones now.",
+          time: "18:44",
+          edited: false,
+          media: null
+        },
+        {
+          id: "msg_3",
+          sender: "Alex Mercer",
+          role: "super_admin",
+          text: "Welcome! Remember: everyone can view and attach pictures, videos, or voice notes here. Only Super Admin can edit or delete messages.",
+          time: "18:45",
+          edited: false,
+          media: null
+        }
+      ],
+      activityLogs: [
+        { id: "log_1", actor: "Aiman Hakim", role: "user", action: "Purchased SoundWave Pro ANC Headphones (€79.00) -> Shopkeeper Notified", time: "10 mins ago" },
+        { id: "log_2", actor: "Alex Mercer", role: "super_admin", action: "Set default platform currency to Euro (€ EUR)", time: "25 mins ago" },
+        { id: "log_3", actor: "Clara Lindqvist", role: "admin", action: "Verified Shopkeeper store EuroTech Official Store", time: "1 hour ago" }
+      ]
+    };
+
+    try {
+      const saved = localStorage.getItem("shoplah_admin_v1");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && Array.isArray(parsed.accounts)) {
+          state = { ...state, ...parsed };
+        }
+      }
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem("shoplah_admin_v1", JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // --- Helpers ---
+    function getCurrency(code = state.activeCurrencyCode) {
+      return state.currencies.find((c) => c.code === code) || state.currencies[0];
+    }
+
+    function fmtMoney(eurAmount, code = state.activeCurrencyCode) {
+      const cur = getCurrency(code);
+      const val = Number(eurAmount) * cur.rate;
+      const decimals = cur.code === "JPY" ? 0 : 2;
+      return `${cur.symbol}${val.toFixed(decimals)}`;
+    }
+
+    function logActivity(actor, role, action) {
+      state.activityLogs.unshift({
+        id: "log_" + Date.now(),
+        actor,
+        role,
+        action,
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      });
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      el.className = "bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg animate-pop-in";
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s";
+        setTimeout(() => el.remove(), 260);
+      }, 2400);
+    }
+
+    function roleLabel(role) {
+      if (role === "super_admin") return "Super Admin";
+      if (role === "admin") return "Admin";
+      if (role === "shopkeeper") return "Shopkeeper";
+      return "User";
+    }
+
+    function roleBadgeClass(role) {
+      if (role === "super_admin") return "bg-[#ee4d2d] text-white";
+      if (role === "admin") return "bg-indigo-600 text-white";
+      if (role === "shopkeeper") return "bg-emerald-600 text-white";
+      return "bg-slate-200 text-slate-800";
+    }
+
+    // --- Render All ---
+    function populateCountryDropdowns() {
+      const opts = state.currencies.map((c) => `<option value="${c.country}">${c.country} (${c.symbol} ${c.code})</option>`).join("");
+      document.getElementById("login-country").innerHTML = opts;
+      document.getElementById("ca-country").innerHTML = opts;
+      document.getElementById("cust-country").innerHTML = opts;
+
+      const headerCur = document.getElementById("header-currency-select");
+      headerCur.innerHTML = state.currencies.map((c) => `<option value="${c.code}" ${c.code === state.activeCurrencyCode ? "selected" : ""}>${c.symbol} ${c.code}</option>`).join("");
+    }
+
+    function renderAll() {
+      populateCountryDropdowns();
+      const role = state.session.role;
+      const isSuper = role === "super_admin";
+      const isAdminOrSuper = role === "super_admin" || role === "admin";
+
+      // Sidebar & Header
+      document.getElementById("sidebar-brand").textContent = state.settings.brandName;
+      document.getElementById("sidebar-user-name").textContent = state.session.name;
+      const sBadge = document.getElementById("sidebar-role-badge");
+      sBadge.textContent = roleLabel(role);
+      sBadge.className = `inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded ${roleBadgeClass(role)}`;
+
+      document.getElementById("nav-order-badge").textContent = state.orders.length;
+      document.getElementById("nav-chat-badge").textContent = state.chatMessages.length;
+
+      // Hide Create Account button for non-Admin/SuperAdmin
+      document.getElementById("btn-open-create-account").classList.toggle("hidden", !isAdminOrSuper);
+
+      // Tab Highlighting
+      document.querySelectorAll(".nav-btn").forEach((b) => {
+        const active = b.dataset.tab === state.activeTab;
+        b.className = `nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition ${active ? "bg-[#ee4d2d] text-white font-bold shadow-sm" : "text-slate-300 hover:bg-slate-800"}`;
+      });
+      document.querySelectorAll(".mob-tab-btn").forEach((b) => {
+        const active = b.dataset.tab === state.activeTab;
+        b.className = `mob-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${active ? "bg-[#ee4d2d] text-white" : "bg-slate-100 text-slate-700"}`;
+      });
+      document.querySelectorAll(".tab-panel").forEach((p) => {
+        p.classList.toggle("hidden", p.id !== `tab-${state.activeTab}`);
+      });
+
+      const titles = {
+        dashboard: "Dashboard",
+        accounts: "Accounts & Role Customization",
+        orders: "Orders & Shopkeeper Notifications",
+        chat: "Global Support Chat",
+        activity: "Activity Audit Log",
+        settings: "Platform Settings & Currencies"
+      };
+      document.getElementById("page-title").textContent = titles[state.activeTab] || "Dashboard";
+
+      // Dashboard KPIs
+      const totalGmvEur = state.orders.reduce((s, o) => s + o.amountEur, 0);
+      document.getElementById("kpi-gmv").textContent = fmtMoney(totalGmvEur);
+      document.getElementById("kpi-accounts").textContent = state.accounts.length;
+      document.getElementById("kpi-orders").textContent = state.orders.length;
+      document.getElementById("kpi-messages").textContent = state.chatMessages.length;
+
+      document.getElementById("dash-customer-url").textContent = state.settings.customerUrl || "Not linked yet — set in Settings";
+
+      const rolePerms = isSuper
+        ? ["Full control over Admins, Shopkeepers & Users", "Can edit & delete any Support Chat message", "Can customize all multinational currencies & settings", "Full visibility into all Activity Logs"]
+        : role === "admin"
+        ? ["Can create & customize Shopkeepers and Users", "Full visibility into all Activity Logs", "Can view & reply in Support Chat (cannot edit/delete messages)", "Cannot modify or delete Super Admin"]
+        : role === "shopkeeper"
+        ? ["Receives instant notifications when users buy", "Can view & reply in Support Chat with media", "Cannot edit/delete chat messages or customize accounts"]
+        : ["Can simulate purchases (notifies Shopkeeper)", "Can talk in Support Chat with Picture/Video/Voice", "Cannot edit/delete chat messages"];
+      document.getElementById("dash-role-summary").innerHTML = rolePerms.map((txt) => `<div class="flex items-start gap-2"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5"></i><span>${txt}</span></div>`).join("");
+
+      // Activity Lists
+      const actHtml = state.activityLogs.map((l) => `
+        <div class="p-3 flex items-start justify-between gap-3 text-xs hover:bg-slate-50">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-slate-900">${l.actor}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${roleBadgeClass(l.role)}">${roleLabel(l.role)}</span>
+            </div>
+            <p class="text-slate-600">${l.action}</p>
+          </div>
+          <span class="text-[11px] text-slate-400 shrink-0">${l.time}</span>
+        </div>
+      `).join("");
+      document.getElementById("dash-activity-list").innerHTML = actHtml;
+      document.getElementById("full-activity-list").innerHTML = actHtml;
+
+      renderAccounts();
+      renderOrders();
+      renderChat();
+      renderSettings();
+      lucide.createIcons();
+    }
+
+    function renderAccounts() {
+      const role = state.session.role;
+      const isSuper = role === "super_admin";
+      const isAdminOrSuper = isSuper || role === "admin";
+
+      document.querySelectorAll(".acc-filter-btn").forEach((b) => {
+        const active = b.dataset.accFilter === state.accountFilter;
+        b.className = `acc-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ${active ? "bg-[#ee4d2d] text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`;
+      });
+
+      const list = state.accounts.filter((a) => {
+        if (state.accountFilter !== "all" && a.role !== state.accountFilter) return false;
+        if (state.accountSearch.trim()) {
+          const q = state.accountSearch.trim().toLowerCase();
+          if (!a.name.toLowerCase().includes(q) && !a.email.toLowerCase().includes(q) && !(a.storeName || "").toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById("accounts-table-body");
+      tbody.innerHTML = list.map((a) => {
+        const cur = state.currencies.find((c) => c.country === a.country) || state.currencies[0];
+        const canEdit = isSuper || (role === "admin" && (a.role === "shopkeeper" || a.role === "user"));
+        const canDelete = isSuper && a.role !== "super_admin";
+
+        let extraInfo = "—";
+        if (a.role === "shopkeeper") {
+          extraInfo = `${a.storeName || "Store"} • Comm: ${a.commission}% • Limit: ${a.productLimit}`;
+        } else if (a.role === "user") {
+          extraInfo = `Wallet: ${fmtMoney(a.walletEur, cur.code)}`;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3">
+              <div class="font-bold text-slate-900">${a.name}</div>
+              <div class="text-[11px] text-slate-400">${a.email}</div>
+            </td>
+            <td class="px-4 py-3">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded ${roleBadgeClass(a.role)}">${roleLabel(a.role)}</span>
+              ${a.role === "user" ? `<span class="ml-1 text-[10px] font-semibold bg-orange-100 text-[#ee4d2d] px-2 py-0.5 rounded">${a.purpose}</span>` : ""}
+            </td>
+            <td class="px-4 py-3 text-slate-600">
+              <div>${a.country}</div>
+              <div class="text-[11px] font-bold text-emerald-700">${cur.symbol} ${cur.code}</div>
+            </td>
+            <td class="px-4 py-3 text-slate-600">${extraInfo}</td>
+            <td class="px-4 py-3">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded ${a.status === "Suspended" ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}">${a.status}</span>
+            </td>
+            <td class="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+              ${canEdit ? `<button type="button" data-customize-acc="${a.id}" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700">Customize</button>` : `<span class="text-[11px] text-slate-400">View Only</span>`}
+              ${canDelete ? `<button type="button" data-delete-acc="${a.id}" class="px-2 py-1 rounded bg-red-50 hover:bg-red-100 font-semibold text-red-600">Delete</button>` : ""}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderOrders() {
+      const box = document.getElementById("orders-list");
+      box.innerHTML = state.orders.map((o) => `
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-sm text-slate-900">${o.id}</span>
+            <span class="text-[11px] font-bold bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+              <i data-lucide="bell" class="w-3 h-3"></i> ${o.status}
+            </span>
+          </div>
+          <div class="text-xs text-slate-700 font-semibold">${o.item}</div>
+          <div class="text-xs text-slate-500">Buyer: <span class="font-semibold text-slate-800">${o.buyerName}</span> &rarr; Shopkeeper: <span class="font-semibold text-slate-800">${o.shopkeeperName}</span></div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+            <span class="text-slate-400">${o.time}</span>
+            <span class="text-sm font-extrabold text-[#ee4d2d]">${fmtMoney(o.amountEur)}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderChat() {
+      const isSuper = state.session.role === "super_admin";
+      document.getElementById("chat-role-pill").textContent = `${state.session.name} (${roleLabel(state.session.role)})`;
+
+      const box = document.getElementById("chat-messages");
+      box.innerHTML = state.chatMessages.map((m) => {
+        let mediaHtml = "";
+        if (m.media) {
+          if (m.media.type === "image") {
+            mediaHtml = `<img src="${m.media.url}" alt="Uploaded picture" class="mt-2 max-h-52 rounded-lg border border-slate-200 object-cover" />`;
+          } else if (m.media.type === "video") {
+            mediaHtml = `<video src="${m.media.url}" controls class="mt-2 max-h-56 w-full max-w-sm rounded-lg border border-slate-200 bg-black"></video>`;
+          } else if (m.media.type === "audio") {
+            mediaHtml = `<audio src="${m.media.url}" controls class="mt-2 w-full max-w-xs"></audio>`;
+          }
+        }
+
+        return `
+          <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-slate-900">${m.sender}</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${roleBadgeClass(m.role)}">${roleLabel(m.role)}</span>
+                <span class="text-[11px] text-slate-400">${m.time}${m.edited ? " (edited)" : ""}</span>
+              </div>
+              ${isSuper ? `
+                <div class="flex items-center gap-1.5 text-[11px]">
+                  <button type="button" data-edit-msg="${m.id}" class="text-indigo-600 hover:underline font-semibold">Edit</button>
+                  <button type="button" data-del-msg="${m.id}" class="text-red-600 hover:underline font-semibold">Delete</button>
+                </div>
+              ` : ""}
+            </div>
+            ${m.text ? `<p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${m.text}</p>` : ""}
+            ${mediaHtml}
+          </div>
+        `;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderSettings() {
+      document.getElementById("set-brand-name").value = state.settings.brandName;
+      document.getElementById("set-customer-url").value = state.settings.customerUrl;
+      document.getElementById("set-commission").value = state.settings.defaultCommission;
+      document.getElementById("set-tax").value = state.settings.defaultTax;
+      document.getElementById("set-media-enabled").checked = state.settings.mediaUploadsEnabled;
+      document.getElementById("set-auto-currency").checked = state.settings.autoCurrencyOnLogin;
+
+      const curBox = document.getElementById("currency-list");
+      curBox.innerHTML = state.currencies.map((c, idx) => `
+        <div class="flex items-center justify-between gap-2 border border-slate-200 rounded-lg p-2.5 text-xs">
+          <div class="min-w-0">
+            <div class="font-bold text-slate-800 truncate">${c.country}</div>
+            <div class="text-[11px] text-slate-500">${c.symbol} ${c.code} &bull; 1 EUR = ${c.rate} ${c.code}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-use-cur="${c.code}" class="px-2 py-1 rounded ${state.activeCurrencyCode === c.code ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-700"} font-bold">
+              ${state.activeCurrencyCode === c.code ? "Active" : "Use"}
+            </button>
+            ${idx > 0 ? `<button type="button" data-del-cur="${c.code}" class="text-red-500 hover:text-red-700 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ""}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // --- Media Attachment State for Support Chat ---
+    let pendingMedia = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+
+    function setPendingMedia(type, url, label) {
+      pendingMedia = { type, url };
+      document.getElementById("chat-pending-media").classList.remove("hidden");
+      document.getElementById("chat-pending-label").textContent = `Attached ${type}: ${label}`;
+    }
+
+    function clearPendingMedia() {
+      pendingMedia = null;
+      document.getElementById("chat-pending-media").classList.add("hidden");
+      document.getElementById("upload-image").value = "";
+      document.getElementById("upload-video").value = "";
+      document.getElementById("upload-audio").value = "";
+    }
+
+    // --- Event Wiring ---
+    document.addEventListener("DOMContentLoaded", () => {
+      renderAll();
+
+      // Login Screen
+      const loginCountry = document.getElementById("login-country");
+      const loginPreview = document.getElementById("login-currency-preview");
+      loginCountry.addEventListener("change", () => {
+        const cur = state.currencies.find((c) => c.country === loginCountry.value) || state.currencies[0];
+        loginPreview.textContent = `Active Currency: ${cur.code} (${cur.symbol})`;
+      });
+      document.getElementById("login-role").addEventListener("change", (e) => {
+        const r = e.target.value;
+        const defaults = {
+          super_admin: "Alex Mercer (Super Admin)",
+          admin: "Clara Lindqvist (Admin)",
+          shopkeeper: "EuroTech Official (Shopkeeper)",
+          user: "Aiman Hakim (Customer)"
+        };
+        document.getElementById("login-name").value = defaults[r] || "Operator";
+      });
+      document.getElementById("login-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const country = loginCountry.value;
+        const role = document.getElementById("login-role").value;
+        const name = document.getElementById("login-name").value.trim() || "Operator";
+        state.session = { role, name, country };
+        if (state.settings.autoCurrencyOnLogin) {
+          const cur = state.currencies.find((c) => c.country === country);
+          if (cur) state.activeCurrencyCode = cur.code;
+        }
+        logActivity(name, role, `Signed in from ${country} (${state.activeCurrencyCode})`);
+        saveState();
+        document.getElementById("login-screen").classList.add("hidden");
+        renderAll();
+        showToast(`Welcome ${name}! Currency: ${state.activeCurrencyCode}`);
+      });
+
+      document.getElementById("btn-switch-login").addEventListener("click", () => {
+        document.getElementById("login-screen").classList.remove("hidden");
+      });
+
+      // Navigation Tabs
+      document.body.addEventListener("click", (e) => {
+        const tabBtn = e.target.closest("[data-tab]");
+        if (tabBtn) {
+          state.activeTab = tabBtn.dataset.tab;
+          renderAll();
+        }
+      });
+
+      // Header Currency Switch
+      document.getElementById("header-currency-select").addEventListener("change", (e) => {
+        state.activeCurrencyCode = e.target.value;
+        logActivity(state.session.name, state.session.role, `Switched display currency to ${state.activeCurrencyCode}`);
+        saveState();
+        renderAll();
+        showToast(`Currency switched to ${state.activeCurrencyCode}`);
+      });
+
+      // Simulate User Purchase -> Shopkeeper Notified
+      function simulatePurchase() {
+        const buyers = state.accounts.filter((a) => a.role === "user");
+        const buyer = buyers[Math.floor(Math.random() * buyers.length)] || { name: "Customer" };
+        const shops = state.accounts.filter((a) => a.role === "shopkeeper");
+        const shop = shops[0] || { storeName: "EuroTech Official Store" };
+        const items = ["Wireless ANC Headphones", "AMOLED Smartwatch", "75% Mechanical Keyboard", "Vitamin C Glow Serum"];
+        const item = items[Math.floor(Math.random() * items.length)];
+        const amountEur = Number((35 + Math.random() * 140).toFixed(2));
+        const ordId = "ORD-" + Math.floor(10000 + Math.random() * 90000);
+
+        state.orders.unshift({
+          id: ordId,
+          buyerName: buyer.name,
+          shopkeeperName: shop.storeName || shop.name,
+          item,
+          amountEur,
+          status: "Shopkeeper Notified",
+          time: "Just now"
+        });
+        logActivity(buyer.name, "user", `Bought ${item} (${fmtMoney(amountEur)}) — Shopkeeper ${shop.storeName || shop.name} notified`);
+        saveState();
+        renderAll();
+        showToast(`New Order ${ordId}: Shopkeeper notified!`);
+      }
+      document.getElementById("btn-simulate-buy").addEventListener("click", simulatePurchase);
+      document.getElementById("btn-orders-simulate").addEventListener("click", simulatePurchase);
+
+      // Create Account Modal
+      const caModal = document.getElementById("create-account-modal");
+      const caRole = document.getElementById("ca-role");
+      document.getElementById("btn-open-create-account").addEventListener("click", () => {
+        const isSuper = state.session.role === "super_admin";
+        caRole.querySelector("option[value='admin']").disabled = !isSuper;
+        caModal.classList.remove("hidden");
+      });
+      document.getElementById("close-create-account").addEventListener("click", () => caModal.classList.add("hidden"));
+      caRole.addEventListener("change", () => {
+        document.getElementById("ca-purpose-wrap").classList.toggle("hidden", caRole.value !== "user");
+        document.getElementById("ca-store-wrap").classList.toggle("hidden", caRole.value !== "shopkeeper");
+      });
+      document.getElementById("create-account-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const role = caRole.value;
+        if (role === "admin" && state.session.role !== "super_admin") {
+          showToast("Only Super Admin can create Admins");
+          return;
+        }
+        const name = document.getElementById("ca-name").value.trim();
+        const email = document.getElementById("ca-email").value.trim();
+        const country = document.getElementById("ca-country").value;
+        const purpose = role === "user" ? document.querySelector("input[name='ca-purpose']:checked").value : (role === "shopkeeper" ? "Merchant" : "Operations");
+        const storeName = document.getElementById("ca-store-name").value.trim() || `${name}'s Store`;
+
+        state.accounts.unshift({
+          id: "acc_" + Date.now(),
+          name,
+          email,
+          role,
+          purpose,
+          country,
+          storeName: role === "shopkeeper" ? storeName : undefined,
+          commission: state.settings.defaultCommission,
+          productLimit: 200,
+          mallBadge: false,
+          status: "Active",
+          walletEur: role === "user" ? 50.00 : 0
+        });
+        logActivity(state.session.name, state.session.role, `Created ${roleLabel(role)} "${name}" (${purpose}) in ${country}`);
+        saveState();
+        caModal.classList.add("hidden");
+        document.getElementById("create-account-form").reset();
+        renderAll();
+        showToast(`${roleLabel(role)} account created!`);
+      });
+
+      // Accounts Filter & Search
+      document.getElementById("account-filter-pills").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-acc-filter]");
+        if (!b) return;
+        state.accountFilter = b.dataset.accFilter;
+        renderAccounts();
+      });
+      document.getElementById("account-search").addEventListener("input", (e) => {
+        state.accountSearch = e.target.value;
+        renderAccounts();
+      });
+
+      // Customize & Delete Account
+      const custModal = document.getElementById("customize-modal");
+      document.getElementById("close-customize-modal").addEventListener("click", () => custModal.classList.add("hidden"));
+      document.getElementById("accounts-table-body").addEventListener("click", (e) => {
+        const custBtn = e.target.closest("[data-customize-acc]");
+        const delBtn = e.target.closest("[data-delete-acc]");
+        if (custBtn) {
+          const acc = state.accounts.find((x) => x.id === custBtn.dataset.customizeAcc);
+          if (!acc) return;
+          document.getElementById("cust-id").value = acc.id;
+          document.getElementById("cust-modal-title").textContent = `Customize ${roleLabel(acc.role)}: ${acc.name}`;
+          document.getElementById("cust-name").value = acc.name;
+          document.getElementById("cust-status").value = acc.status;
+          document.getElementById("cust-country").value = acc.country;
+
+          const isShop = acc.role === "shopkeeper";
+          const isUser = acc.role === "user";
+          document.getElementById("cust-shopkeeper-fields").classList.toggle("hidden", !isShop);
+          document.getElementById("cust-user-fields").classList.toggle("hidden", !isUser);
+          if (isShop) {
+            document.getElementById("cust-store").value = acc.storeName || "";
+            document.getElementById("cust-commission").value = acc.commission ?? 5;
+            document.getElementById("cust-prod-limit").value = acc.productLimit ?? 200;
+            document.getElementById("cust-mall-badge").checked = Boolean(acc.mallBadge);
+          }
+          if (isUser) {
+            document.getElementById("cust-purpose").value = acc.purpose || "Buying";
+            document.getElementById("cust-wallet").value = acc.walletEur ?? 0;
+          }
+          custModal.classList.remove("hidden");
+        } else if (delBtn && state.session.role === "super_admin") {
+          const id = delBtn.dataset.deleteAcc;
+          const acc = state.accounts.find((x) => x.id === id);
+          state.accounts = state.accounts.filter((x) => x.id !== id);
+          if (acc) logActivity(state.session.name, state.session.role, `Deleted ${roleLabel(acc.role)} account "${acc.name}"`);
+          saveState();
+          renderAll();
+          showToast("Account deleted");
+        }
+      });
+
+      document.getElementById("customize-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const id = document.getElementById("cust-id").value;
+        const acc = state.accounts.find((x) => x.id === id);
+        if (!acc) return;
+        acc.name = document.getElementById("cust-name").value.trim();
+        acc.status = document.getElementById("cust-status").value;
+        acc.country = document.getElementById("cust-country").value;
+        if (acc.role === "shopkeeper") {
+          acc.storeName = document.getElementById("cust-store").value.trim();
+          acc.commission = Number(document.getElementById("cust-commission").value);
+          acc.productLimit = Number(document.getElementById("cust-prod-limit").value);
+          acc.mallBadge = document.getElementById("cust-mall-badge").checked;
+        } else if (acc.role === "user") {
+          acc.purpose = document.getElementById("cust-purpose").value;
+          acc.walletEur = Number(document.getElementById("cust-wallet").value);
+        }
+        logActivity(state.session.name, state.session.role, `Customized ${roleLabel(acc.role)} "${acc.name}" (${acc.status})`);
+        saveState();
+        custModal.classList.add("hidden");
+        renderAll();
+        showToast("Account customizations saved");
+      });
+
+      // Support Chat Uploads & Messaging
+      document.getElementById("upload-image").addEventListener("change", (e) => {
+        const f = e.target.files[0];
+        if (f) setPendingMedia("image", URL.createObjectURL(f), f.name);
+      });
+      document.getElementById("upload-video").addEventListener("change", (e) => {
+        const f = e.target.files[0];
+        if (f) setPendingMedia("video", URL.createObjectURL(f), f.name);
+      });
+      document.getElementById("upload-audio").addEventListener("change", (e) => {
+        const f = e.target.files[0];
+        if (f) setPendingMedia("audio", URL.createObjectURL(f), f.name);
+      });
+      document.getElementById("btn-clear-media").addEventListener("click", clearPendingMedia);
+
+      document.getElementById("btn-record-voice").addEventListener("click", async () => {
+        const label = document.getElementById("record-voice-label");
+        if (mediaRecorder && mediaRecorder.state === "recording") {
+          mediaRecorder.stop();
+          label.textContent = "Record Voice";
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          recordedChunks = [];
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) recordedChunks.push(ev.data); };
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(recordedChunks, { type: "audio/webm" });
+            setPendingMedia("audio", URL.createObjectURL(blob), "Voice Note.webm");
+            stream.getTracks().forEach((t) => t.stop());
+          };
+          mediaRecorder.start();
+          label.textContent = "Stop Recording...";
+          showToast("Recording voice note...");
+        } catch (err) {
+          showToast("Microphone unavailable — use 'Voice File' upload");
+        }
+      });
+
+      document.getElementById("chat-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const input = document.getElementById("chat-input");
+        const text = input.value.trim();
+        if (!text && !pendingMedia) return;
+        state.chatMessages.push({
+          id: "msg_" + Date.now(),
+          sender: state.session.name,
+          role: state.session.role,
+          text,
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          edited: false,
+          media: pendingMedia ? { ...pendingMedia } : null
+        });
+        logActivity(state.session.name, state.session.role, `Sent Support Chat message${pendingMedia ? " with " + pendingMedia.type : ""}`);
+        input.value = "";
+        clearPendingMedia();
+        saveState();
+        renderAll();
+      });
+
+      // Super Admin Only: Edit & Delete Support Chat Messages
+      const editChatModal = document.getElementById("edit-chat-modal");
+      document.getElementById("cancel-edit-msg").addEventListener("click", () => editChatModal.classList.add("hidden"));
+      document.getElementById("chat-messages").addEventListener("click", (e) => {
+        if (state.session.role !== "super_admin") return;
+        const editBtn = e.target.closest("[data-edit-msg]");
+        const delBtn = e.target.closest("[data-del-msg]");
+        if (editBtn) {
+          const m = state.chatMessages.find((x) => x.id === editBtn.dataset.editMsg);
+          if (!m) return;
+          document.getElementById("edit-msg-id").value = m.id;
+          document.getElementById("edit-msg-text").value = m.text || "";
+          editChatModal.classList.remove("hidden");
+        } else if (delBtn) {
+          const id = delBtn.dataset.delMsg;
+          state.chatMessages = state.chatMessages.filter((x) => x.id !== id);
+          logActivity(state.session.name, "super_admin", "Deleted a Support Chat message");
+          saveState();
+          renderAll();
+          showToast("Message deleted by Super Admin");
+        }
+      });
+      document.getElementById("edit-chat-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (state.session.role !== "super_admin") return;
+        const id = document.getElementById("edit-msg-id").value;
+        const m = state.chatMessages.find((x) => x.id === id);
+        if (m) {
+          m.text = document.getElementById("edit-msg-text").value.trim();
+          m.edited = true;
+          logActivity(state.session.name, "super_admin", "Edited a Support Chat message");
+          saveState();
+          renderAll();
+          showToast("Message updated");
+        }
+        editChatModal.classList.add("hidden");
+      });
+
+      // Settings & Currency
+      document.getElementById("platform-settings-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        state.settings.brandName = document.getElementById("set-brand-name").value.trim() || "ShopLah Global";
+        state.settings.customerUrl = document.getElementById("set-customer-url").value.trim();
+        state.settings.defaultCommission = Number(document.getElementById("set-commission").value);
+        state.settings.defaultTax = Number(document.getElementById("set-tax").value);
+        state.settings.mediaUploadsEnabled = document.getElementById("set-media-enabled").checked;
+        state.settings.autoCurrencyOnLogin = document.getElementById("set-auto-currency").checked;
+        logActivity(state.session.name, state.session.role, "Updated platform & storefront settings");
+        saveState();
+        renderAll();
+        showToast("Platform settings saved");
+      });
+
+      document.getElementById("currency-list").addEventListener("click", (e) => {
+        const useBtn = e.target.closest("[data-use-cur]");
+        const delBtn = e.target.closest("[data-del-cur]");
+        if (useBtn) {
+          state.activeCurrencyCode = useBtn.dataset.useCur;
+          saveState();
+          renderAll();
+          showToast(`Active currency: ${state.activeCurrencyCode}`);
+        } else if (delBtn) {
+          const code = delBtn.dataset.delCur;
+          state.currencies = state.currencies.filter((c) => c.code !== code);
+          if (state.activeCurrencyCode === code) state.activeCurrencyCode = "EUR";
+          saveState();
+          renderAll();
+        }
+      });
+
+      document.getElementById("add-currency-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const country = document.getElementById("new-cur-country").value.trim();
+        const code = document.getElementById("new-cur-code").value.trim().toUpperCase();
+        const symbol = document.getElementById("new-cur-symbol").value.trim();
+        const rate = Number(document.getElementById("new-cur-rate").value);
+        state.currencies.push({ country, code, symbol, rate });
+        logActivity(state.session.name, state.session.role, `Added currency ${symbol} ${code} for ${country}`);
+        saveState();
+        document.getElementById("add-currency-form").reset();
+        renderAll();
+        showToast(`Added ${code} (${country})`);
+      });
+
+      // Export Activity Log JSON
+      document.getElementById("btn-export-logs").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state.activityLogs, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "shoplah_activity_logs.json";
+        a.click();
+        showToast("Activity logs exported");
+      });
+    });
+  </script>
+</body>
+</html>
